@@ -358,7 +358,7 @@ function parseReturn(tags) {
  * @properties={typeid:24,uuid:"9F139424-1C34-4B41-83B5-D783D71B62EE"}
  */
 function parseType(type, properties) {
-	if((typeof type) == "object") {
+	if(type && (typeof type) == "object") {
 		type = type.type;
 	}
 	if(type) {
