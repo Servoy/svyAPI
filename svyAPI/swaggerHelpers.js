@@ -1,6 +1,6 @@
 /**
  * @protected
- * @type {Array<String>} 
+ * @type {Array<String>}
  * @properties={typeid:35,uuid:"7D3FD02D-A20A-4E80-A9AB-D666D65CABBA",variableType:-4}
  */
 var swaggerSchemaWrongProperties = ['consume','produce','path','tag','definition','securityDefinition','scheme','response','parameter','deprecated'];
@@ -10,8 +10,8 @@ var swaggerSchemaWrongProperties = ['consume','produce','path','tag','definition
  * 
  * Adds the data in to the swagger object.
  * 
- * @param {object} swaggerObject - Swagger object which will be written to
- * @param {Array<{paths: String, tags:Array<*>}>} data - objects of parsed swagger data from yml or jsDoc comments
+ * @param {Object} swaggerObject - Swagger object which will be written to
+ * @param {Array<{paths: Object, tags: Array<*>, definitions: Object}>} data - objects of parsed swagger data from yml or jsDoc comments
  * 
  * @return {Object}
  * @properties={typeid:24,uuid:"3D78424E-B3E8-49A4-BF11-A9BC9B934A24"}
@@ -40,8 +40,8 @@ function addDataToSwaggerObject(swaggerObject, data) {
  * 
  * Handles swagger propertyName in pathObject context for swaggerObject.
  * 
- * @param {object} swaggerObject - The swagger object to update.
- * @param {object} pathObject - The input context of an item for swaggerObject.
+ * @param {Object} swaggerObject - The swagger object to update.
+ * @param {Object} pathObject - The input context of an item for swaggerObject.
  * @param {string} propertyName - The property to handle.
  * 
  * @return {Object};
@@ -69,8 +69,10 @@ function organizeSwaggerProperties(swaggerObject, pathObject, propertyName) {
 	// Common properties.
 	if (simpleProperties.indexOf(propertyName) !== -1) {
 		var keyName = correctSwaggerKey(propertyName);
+		/**@type {Object} */
+		const definitionSource = pathObject[propertyName];
 		var definitionNames = Object
-			.getOwnPropertyNames(pathObject[propertyName]);
+			.getOwnPropertyNames(definitionSource);
 		for (var k = 0; k < definitionNames.length; k++) {
 			var definitionName = definitionNames[k];
 			swaggerObject[keyName][definitionName] =
@@ -78,6 +80,7 @@ function organizeSwaggerProperties(swaggerObject, pathObject, propertyName) {
 		}
 		// Tags.
 	} else if (propertyName === 'tag' || propertyName === 'tags') {
+		/**@type {Array|Object} */
 		var tag = pathObject[propertyName];
 		attachTags({
 			tag: tag,
@@ -86,19 +89,25 @@ function organizeSwaggerProperties(swaggerObject, pathObject, propertyName) {
 		});
 		// Paths.
 	} else {
+		/**@type {Object} */
+		const routeMap = pathObject[propertyName];
 		var routes = Object
-			.getOwnPropertyNames(pathObject[propertyName]);
+			.getOwnPropertyNames(routeMap);
 
 		for (var i = 0; i < routes.length; i++) {
 			var route = routes[i];
 			if(!swaggerObject.paths){
 				swaggerObject.paths = {};
 			}
-			var key = Object.keys(pathObject[propertyName][route])[0];
-			pathObject[propertyName][route][key] = sortPathObject(pathObject[propertyName][route][key]);
-			swaggerObject.paths[route] = objectMerge(
-				swaggerObject.paths[route], pathObject[propertyName][route]
-			);
+			/**@type {Object} */
+			const routeData = routeMap[route];
+			var key = Object.keys(routeData)[0];
+			/**@type {Object} */
+			const routeEntry = routeData[key];
+			routeData[key] = sortPathObject(routeEntry);
+			/**@type {Object} */
+			const existingPath = swaggerObject.paths[route];
+			swaggerObject.paths[route] = objectMerge(existingPath, routeData);
 		}
 	}
 	
@@ -147,7 +156,7 @@ function correctSwaggerKey(propertyName) {
 /**
  * @private 
  * Adds the tags property to a swagger object.
- * @param {{tag: Array, swaggerObject: {}, propertyName: String}} conf - Flexible configuration.
+ * @param {{tag: Array|Object, swaggerObject: Object, propertyName: String}} conf - Flexible configuration.
  *
  * @properties={typeid:24,uuid:"EAA053B6-9CAF-4D9F-A677-CFF729078382"}
  */
@@ -161,15 +170,22 @@ function attachTags(conf) {
 		propertyName = 'tags';
 	}
 
+	/**@type {Array<Object>} */
+	const targetTags = swaggerObject[propertyName];
+
 	if (Array.isArray(tag)) {
 		for (var i = 0; i < tag.length; i = i + 1) {
-			if (!tagDuplicated(swaggerObject[propertyName], tag[i])) {
-				swaggerObject[propertyName].push(tag[i]);
+			/**@type {Object} */
+			const tagItem = tag[i];
+			if (!tagDuplicated(targetTags, tagItem)) {
+				targetTags.push(tagItem);
 			}
 		}
 	} else {
-		if (!tagDuplicated(swaggerObject[propertyName], tag)) {
-			swaggerObject[propertyName].push(tag);
+		/**@type {Object} */
+		const singleTag = tag;
+		if (!tagDuplicated(targetTags, singleTag)) {
+			targetTags.push(singleTag);
 		}
 	}
 }
@@ -180,7 +196,7 @@ function attachTags(conf) {
  * Checks if tag is already contained withing target.
  * The tag is an object of type http://swagger.io/specification/#tagObject
  * The target, is the part of the swagger specification that holds all tags.
- * @param {object} target - Swagger object place to include the tags data.
+ * @param {Array<Object>} target - Swagger object place to include the tags data.
  * @param {object} tag - Swagger tag object to be included.
  * @returns {boolean} Does tag is already present in target
  *
@@ -193,7 +209,7 @@ function tagDuplicated(target, tag) {
 			var targetTag = target[i];
 			// The name of the tag to include already exists in the taget.
 			// Therefore, it's not necessary to be added again.
-			if (targetTag.name === tag.name) {
+			if (targetTag['name'] === tag['name']) {
 				return true;
 			}
 		}
