@@ -137,7 +137,7 @@ function sortPathObject(objectToSort) {
  * @properties={typeid:24,uuid:"CFB3790B-1B8E-42ED-9CD2-0672D69770ED"}
  */
 function correctSwaggerKey(propertyName) {
-	if (swaggerSchemaWrongProperties.indexOf(propertyName) > 0) {
+	if (swaggerSchemaWrongProperties.indexOf(propertyName) >= 0) {
 		// Returns the corrected property name.
 		return propertyName + 's';
 	}
