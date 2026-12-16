@@ -49,7 +49,7 @@ function parsedHostUrl(apiHost) {
 /**
  * @private
  *  
- * @return {Array<{paths: String, tags:Array<*>}>}
+ * @return {Array<{description: String, tags: Array}>}
  * 
  * @properties={typeid:24,uuid:"89DDAB94-EBD7-45BC-94C4-A6DA14D9C65F"}
  */
@@ -59,7 +59,7 @@ function getAllApiForms() {
 		return A.name.localeCompare(B.name);
 		
 	});
-	/**@type {Array<{paths: String, tags:Array<*>}>} */
+	/**@type {Array<{description: String, tags: Array}>} */
 	var comments = [];
 	var docExtractor = new scopes.doctrine.Extractor()
 	apiFiles.forEach(/**@param {JSForm} jsForm */ function(jsForm) {
@@ -67,7 +67,8 @@ function getAllApiForms() {
 		for(var methodIndex in methods) {
 			var method = methods[methodIndex];
 			if (method.getName().match(/^ws_/)) {
-				var parsedDoc = docExtractor.transform(method.code);
+				/**@type {{description: String, tags: Array}} */
+				const parsedDoc = docExtractor.transform(method.code);
 				comments.push(addServoyRequirements(parsedDoc, jsForm.name, method.getName(), ENDPOINT_TYPE.FORM));
 			}
 		}	
@@ -79,7 +80,7 @@ function getAllApiForms() {
 /**
  * @private
  *  
- * @return {Array<{paths: String, tags:Array<*>}>}
+ * @return {Array<{description: String, tags: Array}>}
  * 
  * @properties={typeid:24,uuid:"4C4AB8A4-F21B-4995-9670-67B88F91C457"}
  */
@@ -94,7 +95,7 @@ function getAllApiScopes() {
 		
 	});
 	
-	/**@type {Array<{paths: String, tags:Array}>} */
+	/**@type {Array<{description: String, tags: Array}>} */
 	var comments = [];
 	var docExtractor = new scopes.doctrine.Extractor()
 	scopeNames.forEach(/**@param {String} scopeName */ function(scopeName) {
@@ -102,7 +103,8 @@ function getAllApiScopes() {
 		for(var methodIndex in methods) {
 			var method = methods[methodIndex];
 			if (method.getName().match(/^ws_/)) {
-				var parsedDoc = docExtractor.transform(method.code);
+				/**@type {{description: String, tags: Array}} */
+				const parsedDoc = docExtractor.transform(method.code);
 				comments.push(addServoyRequirements(parsedDoc, scopeName, method.getName(), ENDPOINT_TYPE.SCOPE));
 			}
 		}	
@@ -113,12 +115,12 @@ function getAllApiScopes() {
 /**
  * @private 
  * 
- * @param {{paths: String, tags:Array}} parsedDoc
+ * @param {{description: String, tags: Array}} parsedDoc
  * @param {String} uriName
  * @param {String} methodName
- * @param {ENDPOINT_TYPE|String} endpointType
+ * @param {ENDPOINT_TYPE} endpointType
  * 
- * @return {{paths: String, tags:Array}}
+ * @return {{description: String, tags: Array}}
  *
  * @properties={typeid:24,uuid:"9EB8ED1B-D693-46DF-8F3C-904C1B2B5FE7"}
  */
@@ -193,7 +195,7 @@ function addServoyRequirements(parsedDoc, uriName, methodName, endpointType) {
 	}
 	
 	for(var tagIndex in parsedDoc.tags) {
-		/**@type {{title: String, name: String, parameter_type: String, type: String}} */
+		/**@type {{title: String, name: String, parameter_type: String, type: String, schema: Object}} */
 		var tag = parsedDoc.tags[tagIndex];
 		if(tag['title'] == 'param') {
 			if(servoyRoute.method == 'put' || servoyRoute.method == 'post') {
@@ -275,8 +277,10 @@ function parseExpressionToJSONSample(expression) {
 				value.split(',').forEach(/**@param {String} objItem */function(objItem) {
 					const item = objItem.split(':');
 					if(item.length == 2) {
-						newObj.properties[item[0].trim().replace(/\[|\]/g,'')] = {};
-						parseType(item[1].trim(), newObj.properties[item[0].trim().replace(/\[|\]/g,'')]);
+						/**@type {Object} */
+						const propertyType = {};
+						newObj.properties[item[0].trim().replace(/\[|\]/g,'')] = propertyType;
+						parseType(item[1].trim(), propertyType);
 						if(!item[0].trim().startsWith('[') && !item[0].trim().endsWith(']')) {
 							newObj.required.push(item[0].trim().replace(/\[|\]/g,''))
 						}
@@ -451,7 +455,9 @@ function fileFormat(comments) {
 				switch (comments[i][j].title) {
 				case 'route':
 					route = { uri: comments[i][j].uri, method: comments[i][j].method }
-					var tag = parseTag(comments[i])
+					/**@type {Array<Object>} */
+					const commentTags = comments[i];
+					var tag = parseTag(commentTags)
 					parameters[route.uri] = parameters[route.uri] || { }
 					parameters[route.uri][route.method] = parameters[route.uri][route.method] || { }
 					parameters[route.uri][route.method].parameters = []
@@ -472,8 +478,12 @@ function fileFormat(comments) {
 						description: comments[i][j].description || '',
 						required: (comments[i][j]['type'] && comments[i][j]['type']['type'] && comments[i][j]['type']['type'] == 'OptionalType' ? false : true)
 					}
-					properties = parseType(comments[i][j]['type'],properties);
-					properties = parseSchema(comments[i][j]['schema'],properties);
+					/**@type {String|{type: String}} */
+					const paramType = comments[i][j]['type'];
+					/**@type {Object} */
+					const paramSchema = comments[i][j]['schema'];
+					properties = parseType(paramType,properties);
+					properties = parseSchema(paramSchema,properties);
 					if(comments[i][j]['schema'] && comments[i][j]['schema']['$ref']) {
 						definitions[comments[i][j]['schema']['$ref'].split('/').pop()] = comments[i][j]['schema']['$ref_data'];
 						delete comments[i][j]['schema']['$ref_data'];
@@ -513,7 +523,9 @@ function fileFormat(comments) {
 
 			if (route) {
 				parameters[route.uri][route.method].parameters = params;
-				parameters[route.uri][route.method].responses = parseReturn(comments[i]);
+				/**@type {Array<Object>} */
+				const returnTags = comments[i];
+				parameters[route.uri][route.method].responses = parseReturn(returnTags);
 			}
 		}
 	}
