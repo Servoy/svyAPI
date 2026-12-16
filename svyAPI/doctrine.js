@@ -472,14 +472,18 @@ function TagParser(title) {
 	    return true;
 	};
 
+	/**
+	 * @public
+	 * @return {Boolean} True if 'this' was successfully parsed
+	 */
 	this.parseThis = function parseThis() {
 	    // this name may be a name expression (e.g. {foo.bar}),
 	    // an union (e.g. {foo.bar|foo.baz}) or a name path (e.g. foo.bar)
 	    var value = sliceSource(source, index, this._last).trim();
 	    if (value && value.charAt(0) === '{') {
 	        var gotType = this.parseType();
-	        if (gotType && this._tag.type.type === 'NameExpression' || this._tag.type.type === 'UnionType') {
-	            this._tag.name = this._tag.type.name;
+	        if (gotType && this._tag.type) {
+	            this._tag.name = String(this._tag.type);
 	            return true;
 	        } else {
 	            return false;
