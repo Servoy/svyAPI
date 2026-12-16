@@ -868,8 +868,13 @@ function parseName(last, allowBrackets, allowNestedParams) {
             while (index < last) {
                 ch = source.charCodeAt(index);
 
-                if (scopes.esutils.isWhiteSpace(ch)) {
-                    if (!insideString) {
+                if (scopes.esutils.isWhiteSpace(ch) && !insideString && bracketDepth === 1) {
+                    // drop whitespace directly before the closing ']', keep it inside the value
+                    let lookahead = index;
+                    while (lookahead < last && (scopes.esutils.isWhiteSpace(source.charCodeAt(lookahead)) || scopes.esutils.isLineTerminator(source.charCodeAt(lookahead)))) {
+                        lookahead++;
+                    }
+                    if (source.charCodeAt(lookahead) === 0x5D  /* ']' */) {
                         skipWhiteSpace(last);
                         ch = source.charCodeAt(index);
                     }
