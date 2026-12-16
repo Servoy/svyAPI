@@ -1,36 +1,29 @@
 //Partly based on: https://github.com/eslint/doctrine/blob/master/lib/doctrine.js
 
 /**
- * @protected 
- * 
+ * @protected
  * @type {Number}
- *
  * @properties={typeid:35,uuid:"7B0833C5-BFEA-4BB1-8C84-D88E0DFC46A6",variableType:4}
  */
 var index = 0;
 
 /**
- * @protected 
- * 
+ * @protected
  * @type {Number}
- *
  * @properties={typeid:35,uuid:"D85FDD34-AF8B-4E89-803C-4D2CF90B6FF1",variableType:4}
  */
 var lineNumber = 0;
 
 /**
- * @protected 
- * 
+ * @protected
  * @type {String}
- *
  * @properties={typeid:35,uuid:"510616BB-50A0-4C5E-86B1-61CFD773019D"}
  */
 var source = '';
 
 /**
- * @protected 
- * @enum 
- * 
+ * @protected
+ * @type {{singleLine: RegExp, start: RegExp, line: RegExp, end: RegExp}}
  * @properties={typeid:35,uuid:"0A2D7BF8-A4B3-4FF9-BB25-BEB31B40D969",variableType:-4}
  */
 var jsdoc = {
@@ -41,16 +34,15 @@ var jsdoc = {
 }
 
 /**
- * @constructor 
+ * @constructor
  * @properties={typeid:24,uuid:"969472F8-23AC-40A1-9462-F24E2CAF011B"}
  */
 function Extractor() {
 	
 	/**
-	 * @public  
-	 * 
+	 * @public
 	 * @param {String} chunk
-	 * @return {{[paths]: String, description:String, tags:Array<{title: String, description: String}>}}
+	 * @return {{description: String, tags: Array<{title: String, description: String}>}}
 	 */
 	this.transform = function(chunk) {
         const lines = chunk.toString().split(/\r?\n/);
@@ -66,37 +58,34 @@ function Extractor() {
 	this.parsed = [];
 	
 	/**
-	 * @public 
-	 * 
+	 * @public
 	 * @param {String} jsDoc
-	 * @return {{description:String,tags:Array<{title: String, description: String}>}}
+	 * @return {{description: String, tags: Array<{title: String, description: String}>}} Parsed JSDoc
 	 */
 	this.parse = function(jsDoc) {
 		return jsDocParser(jsDoc)
 	}
 	
 	/**
-	 * @protected 
-	 * 
+	 * @protected
 	 * @param {String} line
-	 * @param {Boolean} [reset] = Default: false
+	 * @param {Boolean} [reset] Default: false
 	 */
 	this.addLine = function(line, reset) {
         if (reset) this.resetChunk();
         this.unfinishedChunk.push(line);
     }
     
-    /**
-	 * @protected 
+	/**
+	 * @protected
 	 */
     this.resetChunk = function() {
         this.unfinishedChunk = [];
     }
     
 	/**
-	 * @protected 
-	 * 
-	 * @return {String}
+	 * @protected
+	 * @return {String} Combined unfinished chunk as string
 	 */
     this.getRawCommentAndReset = function(){
         const comment = this.unfinishedChunk.join('\n');
@@ -106,20 +95,18 @@ function Extractor() {
     }
     
 	/**
-	 * @protected 
-	 * 
+	 * @protected
 	 * @param {String} docBlock
-	 * @return {{description:String,tags:Array<{title: String, description: String}>}}
+	 * @return {{description: String, tags: Array<{title: String, description: String}>}} Parsed doc block
 	 */
 	this.addDoc = function(docBlock) {
         const comment = this.parse(docBlock);
         return comment;
     }
 	/**
-	 * @protected 
-	 * 
+	 * @protected
 	 * @param {String} line
-	 * @return {{description:String,tags:Array<{title: String, description: String}>}}
+	 * @return {{description: String, tags: Array<{title: String, description: String}>}} Parsed JSDoc or null
 	 */
 	this.consumeLine = function(line){
         const match = line.match(jsdoc.singleLine);
@@ -147,12 +134,12 @@ function Extractor() {
         return null;
     }
 	/**
-	 * @protected  
-	 * 
+	 * @protected
 	 * @param {String} content
-	 * @return {Array<{}>}
+	 * @return {Array<{description: String, tags: Array<{title: String, description: String}>}>} Array of parsed JSDoc blocks
 	 */
 	this.extract = function(content) {
+		/**@type {Array<{description: String, tags: Array<{title: String, description: String}>}>} */
         const comments = [];
         const lines = content.toString().split(/\r?\n/);
 
@@ -167,9 +154,9 @@ function Extractor() {
 }
 
 /**
- * @constructor 
+ * Parse a JSDoc comment block
  * @param {String} jsDoc
- * @return {{description: String, tags:Array<{title: String, description: String}>}}
+ * @return {{description: String, tags: Array<{title: String, description: String}>}}
  * @properties={typeid:24,uuid:"33A0E6B3-454B-4668-BE2E-CC6F02BA2AA5"}
  */
 function jsDocParser(jsDoc) {
@@ -203,6 +190,7 @@ function jsDocParser(jsDoc) {
 }
 
 /**
+ * @private
  * @return {String}
  * @properties={typeid:24,uuid:"4CC1A9A9-D6D6-467B-A0E3-6590ED782DA1"}
  */
@@ -228,7 +216,8 @@ function scanJSDocDescription() {
 }
 
 /**
- * @return {{title: String, description: String }}
+ * @private
+ * @return {{title: String, description: String}} or null if tag is invalid
  * @properties={typeid:24,uuid:"33B2FCE4-6266-45F8-9020-EC1E8AE896BE"}
  */
 function parseTag() {
@@ -246,8 +235,8 @@ function parseTag() {
 }
 
 /**
+ * @private
  * @return {String}
- *
  * @properties={typeid:24,uuid:"3254A9F4-FCD1-4A24-8D5D-AB9AD402DF15"}
  */
 function advance() {
@@ -260,6 +249,7 @@ function advance() {
 }
 
 /**
+ * @private
  * @return {String}
  * @properties={typeid:24,uuid:"4FFE010F-124E-4D4B-BD85-C0C6BBC8E068"}
  */
@@ -276,6 +266,7 @@ function scanTitle() {
 }
 
 /**
+ * @private
  * @return {Number}
  * @properties={typeid:24,uuid:"27A15A68-9817-475C-8974-E99AFB536730"}
  */
@@ -301,15 +292,25 @@ function seekContent() {
 }
 
 /**
- * @protected 
- * 
- * @constructor 
- * @param title
- *
+ * @constructor
+ * @param {String} title
  * @properties={typeid:24,uuid:"9DEC5405-93E1-4A4A-9CBF-0F565AC5D531"}
  */
 function TagParser(title) {
     this._title = title.toLowerCase();
+    /**
+     * @type {{
+     *   title: String,
+     *   description: String,
+     *   type: String | {type: String, expression: Object},
+     *   name: String,
+     *   default: String,
+     *   kind: String,
+     *   access: String,
+     *   variation: Number,
+     *   caption: String
+     * }}
+     */
     this._tag = {
         title: title,
         description: null
@@ -319,6 +320,10 @@ function TagParser(title) {
     // space to save special information for title parsers.
     this._extra = { };
     
+	/**
+	 * @public
+	 * @return {Boolean} True if type was successfully parsed
+	 */
     this.parseType = function () {
         // type required titles
         if (isTypeParameterRequired(this._title)) {
@@ -344,6 +349,11 @@ function TagParser(title) {
         return true;
     };
     
+	/**
+	 * @protected
+	 * @param {Boolean} optional
+	 * @return {Boolean} True if name path was successfully parsed
+	 */
     this._parseNamePath = function (optional) {
         var name;
         name = parseName(this._last, true && isAllowedOptional(this._title), true);
@@ -357,14 +367,26 @@ function TagParser(title) {
     };
 
     
+	/**
+	 * @public
+	 * @return {Boolean} True if required name path was parsed
+	 */
 	this.parseNamePath = function () {
 	    return this._parseNamePath(false);
 	};
 	
+	/**
+	 * @public
+	 * @return {Boolean} True if optional name path was parsed
+	 */
 	this.parseNamePathOptional = function () {
 	    return this._parseNamePath(true);
 	};    
 	
+	/**
+	 * @public
+	 * @return {Boolean} True if name was successfully parsed
+	 */
 	this.parseName = function () {
 	    var assign, name;
 
@@ -412,6 +434,10 @@ function TagParser(title) {
 	    return true;
 	};
     
+	/**
+	 * @public
+	 * @return {Boolean} Always true
+	 */
 	this.parseDescription = function parseDescription() {
 	    var description = sliceSource(source, index, this._last).trim();
 	    if (description) {
@@ -423,7 +449,11 @@ function TagParser(title) {
 	    return true;
 	};
 	
-	this.parseCaption = function parseDescription() {
+	/**
+	 * @public
+	 * @return {Boolean} Always true
+	 */
+	this.parseCaption = function parseCaption() {
 	    var description = sliceSource(source, index, this._last).trim();
 	    var captionStartTag = '<caption>';
 	    var captionEndTag = '</caption>';
@@ -439,6 +469,10 @@ function TagParser(title) {
 	    return true;
 	};
 	
+	/**
+	 * @public
+	 * @return {Boolean} True if kind is valid
+	 */
 	this.parseKind = function parseKind() {
 	    var kind, kinds;
 	    kinds = {
@@ -462,6 +496,10 @@ function TagParser(title) {
 	    return true;
 	};
 
+	/**
+	 * @public
+	 * @return {Boolean} True if access is valid (private, protected, public)
+	 */
 	this.parseAccess = function parseAccess() {
 	    var access;
 	    access = sliceSource(source, index, this._last).trim();
@@ -493,6 +531,10 @@ function TagParser(title) {
 	    }
 	};
 
+	/**
+	 * @public
+	 * @return {Boolean} True if variation is a valid number
+	 */
 	this.parseVariation = function parseVariation() {
 	    var variation, text;
 	    text = sliceSource(source, index, this._last).trim();
@@ -504,6 +546,10 @@ function TagParser(title) {
 	    return true;
 	};
 
+	/**
+	 * @public
+	 * @return {Boolean} True if remaining content is empty
+	 */
 	this.ensureEnd = function () {
 	    var shouldBeEmpty = sliceSource(source, index, this._last).trim();
 	    if (shouldBeEmpty) {
@@ -512,6 +558,10 @@ function TagParser(title) {
 	    return true;
 	};
 
+	/**
+	 * @public
+	 * @return {Boolean} Always true
+	 */
 	this.epilogue = function epilogue() {
 	    var description;
 
@@ -524,7 +574,7 @@ function TagParser(title) {
 	        }
 
 	        if (!true) {
-	                return false;
+                return false;
 	        }
 	    }
 
@@ -604,6 +654,10 @@ function TagParser(title) {
 	    'version': ['parseDescription']
 	};
 
+	/**
+	 * @public
+	 * @return {{title: String, description: String}}
+	 */
 	this.parse = function parse() {
 	    var i, iz, sequences, method;
 
@@ -636,10 +690,8 @@ function TagParser(title) {
 
 /**
  * @private
- * 
  * @param {String} title
  * @return {Boolean}
- *
  * @properties={typeid:24,uuid:"19BF976F-B574-42A5-A94D-2EDA04E4FB07"}
  */
 function isTypeParameterRequired(title) {
@@ -650,11 +702,9 @@ function isTypeParameterRequired(title) {
 }
 
 /**
- * @private 
- * 
+ * @private
  * @param {String} title
  * @return {Boolean}
- * 
  * @properties={typeid:24,uuid:"A1A8666D-FE56-4CF7-B9D2-783CDC005EBC"}
  */
 function isParamTitle(title) {
@@ -663,10 +713,8 @@ function isParamTitle(title) {
 
 /**
  * @private
- * 
  * @param {String} title
  * @return {Boolean}
- *
  * @properties={typeid:24,uuid:"70ABB450-04DE-4EB9-AF28-FE5C1021CA64"}
  */
 function isReturnTitle(title) {
@@ -675,10 +723,8 @@ function isReturnTitle(title) {
 
 /**
  * @private
- * 
  * @param {String} title
  * @return {Boolean}
- *
  * @properties={typeid:24,uuid:"DDD2F580-A7AC-4462-BAD5-8810A33519FD"}
  */
 function isProperty(title) {
@@ -687,10 +733,8 @@ function isProperty(title) {
 
 /**
  * @private
- * 
  * @param {String} title
  * @return {Boolean}
- *
  * @properties={typeid:24,uuid:"8663C31E-4185-4A83-B083-05F18573BA7A"}
  */
 function isNameParameterRequired(title) {
@@ -700,10 +744,8 @@ function isNameParameterRequired(title) {
 
 /**
  * @private
- * 
  * @param {String} title
  * @return {Boolean}
- *
  * @properties={typeid:24,uuid:"9CE0B90C-7C5B-4CD6-9B9D-CFAF87E0F187"}
  */
 function isAllowedName(title) {
@@ -714,7 +756,6 @@ function isAllowedName(title) {
  * @private
  * @param {String} title
  * @return {Boolean}
- *
  * @properties={typeid:24,uuid:"022828B8-B41C-4B1B-901B-27030DBB06F4"}
  */
 function isAllowedNested(title) {
@@ -723,10 +764,8 @@ function isAllowedNested(title) {
 
 /**
  * @private
- * 
  * @param {String} title
  * @return {Boolean}
- *
  * @properties={typeid:24,uuid:"EB94692D-3297-4ECD-AD7B-469F3D56745F"}
  */
 function isAllowedOptional(title) {
@@ -735,10 +774,8 @@ function isAllowedOptional(title) {
 
 /**
  * @private
- * 
  * @param {String} title
  * @return {Boolean}
- *
  * @properties={typeid:24,uuid:"A32DB43C-532C-451B-B563-A7A007577453"}
  */
 function isAllowedType(title) {
@@ -750,9 +787,7 @@ function isAllowedType(title) {
 
 /**
  * @private
- * 
  * @param {Number} last
- *
  * @properties={typeid:24,uuid:"237656AE-7642-444B-B9C7-1DFC40ADB322"}
  */
 function skipWhiteSpace(last) {
@@ -763,13 +798,10 @@ function skipWhiteSpace(last) {
 
 /**
  * @private
- * 
  * @param {String} sourceText
  * @param {Number} givenIndex
  * @param {Number} last
- *
  * @return {String}
- * 
  * @properties={typeid:24,uuid:"279017B8-091F-4B59-BE72-26848D631499"}
  */
 function sliceSource(sourceText, givenIndex, last) {
@@ -777,11 +809,9 @@ function sliceSource(sourceText, givenIndex, last) {
 }
 
 /**
- * @private 
- * 
+ * @private
  * @param {Number} last
  * @return {String}
- *
  * @properties={typeid:24,uuid:"E2C99D78-9B31-4436-A3C2-3DFFACFF3B43"}
  */
 function scanIdentifier(last) {
@@ -797,14 +827,11 @@ function scanIdentifier(last) {
 }
 
 /**
- * @private 
- * 
+ * @private
  * @param {Number} last
  * @param {Boolean} allowBrackets
  * @param {Boolean} allowNestedParams
- * 
  * @return {String}
- *
  * @properties={typeid:24,uuid:"72E87B4F-F4E4-4DB5-83B9-F7EBAD3E6072"}
  */
 function parseName(last, allowBrackets, allowNestedParams) {
@@ -926,13 +953,10 @@ function parseName(last, allowBrackets, allowNestedParams) {
 }
     
 /**
- * @private 
- * 
+ * @private
  * @param {String} title
  * @param {Number} last
- * 
  * @return {String}
- *
  * @properties={typeid:24,uuid:"E478E2A3-2268-4F78-B206-0A12D346E166"}
  */
 function parseType(title, last) {
